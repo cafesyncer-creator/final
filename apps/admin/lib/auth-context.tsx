@@ -140,24 +140,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [isLive, loadProfile]);
 
   useEffect(() => {
-    refreshAuth();
+    let mounted = true;
 
-    if (!isLive) return;
+    const init = async () => {
+      await refreshAuth();
+    };
+    init();
+
+    if (!isLive) {
+      return () => {
+        mounted = false;
+      };
+    }
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+      if (!mounted) return;
+
+      if (
+        event === 'INITIAL_SESSION' ||
+        event === 'SIGNED_IN' ||
+        event === 'TOKEN_REFRESHED' ||
+        event === 'USER_UPDATED'
+      ) {
         if (session?.user) {
           await loadProfile(session.user.id, session.user.email);
+        } else if (event === 'INITIAL_SESSION') {
+          setUser(null);
+          setProfile(null);
+          setBrand(null);
         }
+        if (mounted) setIsLoading(false);
       } else if (event === 'SIGNED_OUT') {
         setUser(null);
         setProfile(null);
         setBrand(null);
+        if (mounted) setIsLoading(false);
       }
-      setIsLoading(false);
     });
 
     return () => {
+      mounted = false;
       authListener?.subscription.unsubscribe();
     };
   }, [isLive, refreshAuth, loadProfile]);

@@ -148,7 +148,7 @@ export function BrandDashboardView({
                 {missingEntriesShops.map((s) => (
                   <Link
                     key={s.id}
-                    href={`/admin/shops/${s.id}`}
+                    href={`/admin/shops/detail?id=${encodeURIComponent(s.id)}`}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors shadow-2xs"
                   >
                     <Store className="h-3 w-3 text-amber-600" />
@@ -209,7 +209,7 @@ export function BrandDashboardView({
               </div>
             </div>
             <Link
-              href={`/admin/shops/${bestShop.id}`}
+              href={`/admin/shops/detail?id=${encodeURIComponent(bestShop.id)}`}
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 transition-colors shadow-2xs flex items-center gap-1"
             >
               <span>View</span>
@@ -231,7 +231,7 @@ export function BrandDashboardView({
               </div>
             </div>
             <Link
-              href={`/admin/shops/${worstShop.id}`}
+              href={`/admin/shops/detail?id=${encodeURIComponent(worstShop.id)}`}
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-rose-300 text-rose-800 hover:bg-rose-50 transition-colors shadow-2xs flex items-center gap-1"
             >
               <span>View</span>
@@ -295,7 +295,7 @@ export function BrandDashboardView({
                     <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4">
                         <Link
-                          href={`/admin/shops/${s.id}`}
+                          href={`/admin/shops/detail?id=${encodeURIComponent(s.id)}`}
                           className="font-bold text-slate-900 hover:text-[var(--brand-primary,#ea580c)] flex items-center gap-1.5"
                         >
                           <span>{s.name}</span>
@@ -331,7 +331,7 @@ export function BrandDashboardView({
                       </td>
                       <td className="py-3 px-4 text-right">
                         <Link
-                          href={`/admin/shops/${s.id}`}
+                          href={`/admin/shops/detail?id=${encodeURIComponent(s.id)}`}
                           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-[var(--brand-primary,#ea580c)] hover:text-white transition-colors"
                         >
                           <span>Open</span>

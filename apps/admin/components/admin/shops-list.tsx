@@ -584,7 +584,7 @@ export function ShopsList({ initialShops, brandSlug = 'brand' }: ShopsListProps)
               </div>
 
               <Link
-                href={`/admin/shops/${shop.id}`}
+                href={`/admin/shops/detail?id=${encodeURIComponent(shop.id)}`}
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-[var(--radius-btn,0.5rem)] bg-[var(--brand-primary,#ea580c)] text-white hover:opacity-90 shadow-2xs"
               >
                 <span>View Ledger</span>

@@ -43,8 +43,11 @@ function LoginFormInner({ isLiveSupabase }: LoginFormClientProps) {
         return;
       }
 
-      const destination = redirectParam || '/admin/';
-      window.location.href = destination;
+      const safeRedirect =
+        redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/login')
+          ? redirectParam
+          : '/admin/';
+      window.location.href = safeRedirect;
     } catch (err: any) {
       setCustomError(err?.message || 'Unexpected login error.');
       setIsPending(false);

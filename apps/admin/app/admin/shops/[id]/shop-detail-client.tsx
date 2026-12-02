@@ -18,12 +18,17 @@ export function ShopDetailClient() {
   const searchParams = useSearchParams();
   const routeParams = useParams();
 
+  const queryShopId = searchParams.get('id') || '';
+
   const [shopId, setShopId] = useState<string>(() => {
+    if (queryShopId && !['_placeholder', 'detail'].includes(queryShopId)) {
+      return queryShopId;
+    }
     const raw = (routeParams?.id as string) || '';
-    if (raw && raw !== '_placeholder') return raw;
+    if (raw && !['_placeholder', 'detail'].includes(raw)) return raw;
     if (typeof window !== 'undefined') {
       const match = window.location.pathname.match(/\/admin\/shops\/([^/]+)/);
-      if (match && match[1] && match[1] !== '_placeholder') {
+      if (match && match[1] && !['_placeholder', 'detail'].includes(match[1])) {
         return decodeURIComponent(match[1]);
       }
     }
@@ -31,16 +36,20 @@ export function ShopDetailClient() {
   });
 
   useEffect(() => {
+    if (queryShopId && !['_placeholder', 'detail'].includes(queryShopId)) {
+      setShopId(queryShopId);
+      return;
+    }
     const raw = (routeParams?.id as string) || '';
-    if (raw && raw !== '_placeholder') {
+    if (raw && !['_placeholder', 'detail'].includes(raw)) {
       setShopId(raw);
     } else if (typeof window !== 'undefined') {
       const match = window.location.pathname.match(/\/admin\/shops\/([^/]+)/);
-      if (match && match[1] && match[1] !== '_placeholder') {
+      if (match && match[1] && !['_placeholder', 'detail'].includes(match[1])) {
         setShopId(decodeURIComponent(match[1]));
       }
     }
-  }, [routeParams]);
+  }, [queryShopId, routeParams]);
 
   const isLive = isSupabaseConfigured();
   const today = getTodayKolkata();
