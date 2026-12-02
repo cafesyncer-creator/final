@@ -88,6 +88,7 @@ export function SharedAppLayout({ user, brand, children }: SharedLayoutProps) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('cafesync_demo_user');
         localStorage.removeItem('supabase.auth.token');
+        localStorage.removeItem('cafesync_current_brand_slug');
       }
     } catch (err) {
       console.error('Sign out failed:', err);

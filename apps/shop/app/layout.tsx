@@ -29,7 +29,8 @@ export default function RootLayout({
             __html: `
 (function() {
   try {
-    var slug = localStorage.getItem('cafesync_current_brand_slug') || 'snaxia';
+    var slug = localStorage.getItem('cafesync_current_brand_slug');
+    if (!slug) return;
     var cached = localStorage.getItem('cafesync_theme_' + slug);
     if (cached) {
       var data = JSON.parse(cached);

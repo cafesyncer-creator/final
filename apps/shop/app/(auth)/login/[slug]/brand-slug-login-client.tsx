@@ -106,13 +106,20 @@ export default function BrandSlugLoginClient() {
           return;
         }
 
-        const bData = data as any;
+        const bData = (Array.isArray(data) ? data[0] : data) as any;
+        if (!bData || !bData.brand_id || (bData.slug && bData.slug.toLowerCase() !== slugToUse.toLowerCase())) {
+          if (isMounted) {
+            setBrandLogin(null);
+            setLoading(false);
+          }
+          return;
+        }
         if (isMounted) {
           setBrandLogin({
             brand_id: bData.brand_id || '',
-            brand_name: bData.name || '',
+            brand_name: bData.brand_name || bData.name || '',
             slug: bData.slug || slugToUse,
-            display_name: bData.display_name || bData.name || '',
+            display_name: bData.display_name || bData.brand_name || bData.name || '',
             tagline: bData.tagline || '',
             primary_color: bData.primary_color || '#ea580c',
             secondary_color: bData.secondary_color || '#9a3412',

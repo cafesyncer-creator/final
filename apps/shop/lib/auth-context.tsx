@@ -27,6 +27,9 @@ export interface BrandMeta {
   name: string;
   slug: string;
   status: 'active' | 'suspended';
+  primary_color?: string;
+  secondary_color?: string;
+  logo_url?: string | null;
 }
 
 export interface ShopMeta {
@@ -88,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (prof.brand_id) {
         const { data: b } = await supabase
           .from('brands')
-          .select('id, name, slug, status')
+          .select('id, name, slug, status, primary_color, secondary_color, logo_url')
           .eq('id', prof.brand_id)
           .maybeSingle();
         if (b) setBrand(b as BrandMeta);
@@ -211,6 +214,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.warn('Sign out error:', err);
     } finally {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('cafesync_current_brand_slug');
+      }
       setUser(null);
       setProfile(null);
       setBrand(null);

@@ -17,8 +17,8 @@ interface ClientThemeContextType {
 }
 
 const defaultSettings = buildDefaultBrandSettings({
-  id: 'default',
-  name: 'Snaxia Artisanal Cafes',
+  id: 'neutral',
+  name: 'CafeSync',
   primary_color: '#ea580c',
   secondary_color: '#9a3412',
 });
@@ -37,11 +37,11 @@ export function ClientThemeProvider({
   children: React.ReactNode;
   initialSlug?: string;
 }) {
-  const { brand } = useAuth();
-  const activeSlug = brand?.slug || initialSlug || 'snaxia';
+  const { brand, isLive } = useAuth();
+  const activeSlug = brand?.slug || initialSlug || (!isLive ? 'snaxia' : '');
 
   const [settings, setSettings] = useState<BrandSettings>(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && activeSlug) {
       try {
         const cached = localStorage.getItem(`cafesync_theme_${activeSlug}`);
         if (cached) {
@@ -54,7 +54,7 @@ export function ClientThemeProvider({
   });
 
   const [mode, setModeState] = useState<ThemeMode>(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && activeSlug) {
       try {
         const cached = localStorage.getItem(`cafesync_theme_${activeSlug}`);
         if (cached) {
@@ -139,16 +139,18 @@ export function ClientThemeProvider({
       manifestLink.href = manifestUrl;
 
       // Cache in localStorage
-      localStorage.setItem(
-        `cafesync_theme_${activeSlug}`,
-        JSON.stringify({
-          settings: brandSettings,
-          mode: currentMode,
-          cssVars,
-          brandName: brandDisplayName,
-        })
-      );
-      localStorage.setItem('cafesync_current_brand_slug', activeSlug);
+      if (activeSlug) {
+        localStorage.setItem(
+          `cafesync_theme_${activeSlug}`,
+          JSON.stringify({
+            settings: brandSettings,
+            mode: currentMode,
+            cssVars,
+            brandName: brandDisplayName,
+          })
+        );
+        localStorage.setItem('cafesync_current_brand_slug', activeSlug);
+      }
     } catch (e) {
       console.warn('Error applying theme to DOM:', e);
     }
@@ -159,7 +161,7 @@ export function ClientThemeProvider({
     let isMounted = true;
 
     async function fetchBrandTheme() {
-      if (!isSupabaseConfigured()) {
+      if (!isLive) {
         const demoBrand = DEMO_BRANDS.find((b) => b.slug === activeSlug || b.id === brand?.id) || DEMO_BRAND;
         const demoSettings = buildDefaultBrandSettings(demoBrand);
         if (isMounted) {
@@ -170,41 +172,94 @@ export function ClientThemeProvider({
         return;
       }
 
-      try {
-        const { data, error } = await supabase.rpc('get_public_brand_theme', {
-          p_slug: activeSlug,
+      if (!brand?.id && !initialSlug) {
+        return;
+      }
+
+      if (brand?.id && isMounted) {
+        const immediateSettings = buildDefaultBrandSettings({
+          id: brand.id,
+          name: brand.name,
+          logo_url: brand.logo_url || null,
+          primary_color: brand.primary_color || '#ea580c',
+          secondary_color: brand.secondary_color || '#9a3412',
         });
+        setSettings((prev) => (prev.brand_id === brand.id ? prev : immediateSettings));
+      }
 
-        if (!error && data && isMounted) {
-          const row = (Array.isArray(data) ? data[0] : data) as any;
-          const loadedSettings: BrandSettings = {
-            ...defaultSettings,
-            brand_id: row.brand_id || defaultSettings.brand_id,
-            display_name: row.display_name || row.brand_name || defaultSettings.display_name,
-            tagline: row.tagline || defaultSettings.tagline,
-            welcome_message: row.welcome_message || defaultSettings.welcome_message,
-            primary_color: row.primary_color || defaultSettings.primary_color,
-            secondary_color: row.secondary_color || defaultSettings.secondary_color,
-            accent_color: row.accent_color || defaultSettings.accent_color,
-            radius: (row.radius as any) || defaultSettings.radius,
-            sidebar_style: (row.sidebar_style as any) || defaultSettings.sidebar_style,
-            density: (row.density as any) || defaultSettings.density,
-            default_mode: (row.default_mode as any) || defaultSettings.default_mode,
-            allow_user_mode_switch: true,
-            font_family: (row.font_family as any) || defaultSettings.font_family,
-            logo_url: row.logo_url || defaultSettings.logo_url,
-            logo_dark_url: row.logo_dark_url || defaultSettings.logo_dark_url,
-            icon_url: row.icon_url || defaultSettings.icon_url,
-            login_bg_url: row.login_bg_url || defaultSettings.login_bg_url,
-            login_bg_color: row.login_bg_color || defaultSettings.login_bg_color,
-            login_layout: (row.login_layout as any) || defaultSettings.login_layout,
-            login_logo_size: (row.login_logo_size as any) || defaultSettings.login_logo_size,
-            updated_at: new Date().toISOString(),
-          };
+      try {
+        if (brand?.id) {
+          const { data: bs, error: bsErr } = await (supabase as any)
+            .from('brand_settings')
+            .select('*')
+            .eq('brand_id', brand.id)
+            .maybeSingle();
 
-          setSettings(loadedSettings);
-          const effective = mode || loadedSettings.default_mode || 'light';
-          applyThemeToDOM(loadedSettings, effective, row.display_name || row.name || 'CafeSync');
+          if (!bsErr && isMounted) {
+            const base = buildDefaultBrandSettings({
+              id: brand.id,
+              name: brand.name,
+              logo_url: brand.logo_url || null,
+              primary_color: brand.primary_color || '#ea580c',
+              secondary_color: brand.secondary_color || '#9a3412',
+            });
+            const loadedSettings: BrandSettings = bs
+              ? {
+                  ...base,
+                  ...bs,
+                  brand_id: brand.id,
+                  display_name: bs.display_name || brand.name,
+                  primary_color: bs.primary_color || brand.primary_color || base.primary_color,
+                  secondary_color: bs.secondary_color || brand.secondary_color || base.secondary_color,
+                  logo_url: bs.logo_url ?? brand.logo_url ?? null,
+                }
+              : base;
+
+            setSettings(loadedSettings);
+            const effective = mode || loadedSettings.default_mode || 'light';
+            applyThemeToDOM(loadedSettings, effective, loadedSettings.display_name || brand.name);
+          }
+          return;
+        }
+
+        if (initialSlug) {
+          const { data, error } = await supabase.rpc('get_public_brand_theme', {
+            p_slug: initialSlug,
+          });
+
+          if (!error && data && isMounted) {
+            const row = (Array.isArray(data) ? data[0] : data) as any;
+            if (row && (!row.slug || row.slug.toLowerCase() === initialSlug.toLowerCase())) {
+              const loadedSettings: BrandSettings = {
+                ...defaultSettings,
+                brand_id: row.brand_id || defaultSettings.brand_id,
+                display_name: row.display_name || row.brand_name || defaultSettings.display_name,
+                tagline: row.tagline || defaultSettings.tagline,
+                welcome_message: row.welcome_message || defaultSettings.welcome_message,
+                primary_color: row.primary_color || defaultSettings.primary_color,
+                secondary_color: row.secondary_color || defaultSettings.secondary_color,
+                accent_color: row.accent_color || defaultSettings.accent_color,
+                radius: (row.radius as any) || defaultSettings.radius,
+                sidebar_style: (row.sidebar_style as any) || defaultSettings.sidebar_style,
+                density: (row.density as any) || defaultSettings.density,
+                default_mode: (row.default_mode as any) || defaultSettings.default_mode,
+                allow_user_mode_switch: true,
+                font_family: (row.font_family as any) || defaultSettings.font_family,
+                logo_url: row.logo_url || defaultSettings.logo_url,
+                logo_dark_url: row.logo_dark_url || defaultSettings.logo_dark_url,
+                icon_url: row.icon_url || defaultSettings.icon_url,
+                login_bg_url: row.login_bg_url || defaultSettings.login_bg_url,
+                login_bg_color: row.login_bg_color || defaultSettings.login_bg_color,
+                login_layout: (row.login_layout as any) || defaultSettings.login_layout,
+                login_logo_size: (row.login_logo_size as any) || defaultSettings.login_logo_size,
+                updated_at: new Date().toISOString(),
+              };
+
+              setSettings(loadedSettings);
+              const effective = mode || loadedSettings.default_mode || 'light';
+              applyThemeToDOM(loadedSettings, effective, row.display_name || row.brand_name || 'CafeSync');
+            }
+          }
         }
       } catch (err) {
         console.warn('Background theme refresh warning:', err);
@@ -216,7 +271,7 @@ export function ClientThemeProvider({
     return () => {
       isMounted = false;
     };
-  }, [activeSlug, brand?.id, mode, applyThemeToDOM]);
+  }, [isLive, activeSlug, initialSlug, brand, mode, applyThemeToDOM]);
 
   const setMode = (newMode: ThemeMode) => {
     setModeState(newMode);

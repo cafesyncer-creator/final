@@ -106,7 +106,7 @@ export default function BrandSlugLoginClient() {
         }
 
         const row = Array.isArray(data) ? data[0] : data;
-        if (!row || !row.brand_id) {
+        if (!row || !row.brand_id || (row.slug && row.slug.toLowerCase() !== slugToUse.toLowerCase())) {
           if (isMounted) {
             setBrandLogin(null);
             setLoading(false);

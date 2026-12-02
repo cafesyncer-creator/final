@@ -188,6 +188,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (isLive) {
       await supabase.auth.signOut();
     }
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('cafesync_current_brand_slug');
+    }
     setUser(null);
     setProfile(null);
     setBrand(null);
