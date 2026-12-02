@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrandDetailClient } from './brand-detail-client';
 import { createClient } from '@supabase/supabase-js';
 
@@ -33,5 +33,9 @@ export async function generateStaticParams() {
 }
 
 export default function MasterBrandDetailPage() {
-  return <BrandDetailClient />;
+  return (
+    <Suspense fallback={null}>
+      <BrandDetailClient />
+    </Suspense>
+  );
 }

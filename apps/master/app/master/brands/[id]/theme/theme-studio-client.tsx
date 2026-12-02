@@ -120,18 +120,34 @@ export function ThemeStudioClient({
       const toastId = toast.loading('Uploading SVG vector asset...');
       try {
         const normalizedKind = assetType.replace(/_/g, '-');
-        const fd = new FormData();
-        fd.append('brandId', brand.id);
-        fd.append('kind', normalizedKind);
-        fd.append('assetType', assetType);
-        fd.append('file', file);
-        const resp = await fetch('/api/master/brand-assets', { method: 'POST', body: fd });
-        const json = await resp.json();
-        if (!resp.ok || !json.url) {
-          toast.error(json.error || 'SVG upload failed', { id: toastId });
-          return;
+        const { isSupabaseConfigured } = await import('@/lib/supabase/config');
+        if (isSupabaseConfigured()) {
+          const { supabase } = await import('@/lib/supabase/client');
+          const objectPath = `${brand.id}/${normalizedKind}.svg`;
+          const { error: uploadErr } = await supabase.storage
+            .from('brand-assets')
+            .upload(objectPath, file, {
+              contentType: 'image/svg+xml',
+              upsert: true,
+              cacheControl: '3600',
+            });
+          if (uploadErr) {
+            toast.error(uploadErr.message || 'SVG upload failed', { id: toastId });
+            return;
+          }
+          const { data: pub } = supabase.storage
+            .from('brand-assets')
+            .getPublicUrl(objectPath);
+          applyAssetUrl(`${pub.publicUrl}?v=${Date.now()}`, assetType);
+        } else {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => reject(new Error('Failed to read SVG file'));
+            reader.readAsDataURL(file);
+          });
+          applyAssetUrl(dataUrl, assetType);
         }
-        applyAssetUrl(json.url, assetType);
         toast.success('SVG uploaded cleanly!', { id: toastId });
       } catch (err: any) {
         toast.error(err?.message || 'Upload failed', { id: toastId });
@@ -222,7 +238,7 @@ export function ThemeStudioClient({
       welcome_message: `Welcome back to ${prev.display_name || brand.name}`,
       logo_url: prev.logo_url,
       logo_dark_url: null,
-      icon_url: `/api/brand-icon/${brand.id}`,
+      icon_url: null,
       login_bg_url: null,
     }));
     toast.info('Reset theme tokens to CafeLedger default preset. Save to apply.');
@@ -326,7 +342,7 @@ export function ThemeStudioClient({
                 Brand Portfolios
               </Link>
               <span>/</span>
-              <Link href={`/master/brands/${brand.id}`} className="hover:text-slate-900">
+              <Link href={`/master/brands/detail?id=${encodeURIComponent(brand.id)}`} className="hover:text-slate-900">
                 {brand.name}
               </Link>
               <span>/</span>

@@ -310,7 +310,7 @@ export function BrandDetailView({
           {/* Action buttons */}
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <Link
-              href={`/master/brands/${currentBrand.id}/theme`}
+              href={`/master/brands/theme?id=${encodeURIComponent(currentBrand.id)}`}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 shadow-xs transition-colors"
             >
               <Paintbrush className="h-3.5 w-3.5" />

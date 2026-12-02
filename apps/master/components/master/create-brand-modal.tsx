@@ -222,7 +222,7 @@ export function CreateBrandModal({ isOpen, onClose, onCreated }: CreateBrandModa
               </p>
               {createdResult.brandId && (
                 <Link
-                  href={`/master/brands/${createdResult.brandId}/theme`}
+                  href={`/master/brands/theme?id=${encodeURIComponent(createdResult.brandId)}`}
                   onClick={handleResetForm}
                   className="inline-flex items-center justify-center gap-2 w-full rounded-lg bg-slate-900 text-white hover:bg-slate-800 px-3 py-2 text-xs font-semibold transition-colors"
                 >

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { ThemeStudioPageClient } from './theme-studio-client-page';
 import { createClient } from '@supabase/supabase-js';
 
@@ -33,5 +33,9 @@ export async function generateStaticParams() {
 }
 
 export default function BrandThemeStudioPage() {
-  return <ThemeStudioPageClient />;
+  return (
+    <Suspense fallback={null}>
+      <ThemeStudioPageClient />
+    </Suspense>
+  );
 }

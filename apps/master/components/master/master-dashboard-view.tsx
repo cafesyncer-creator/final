@@ -183,7 +183,7 @@ export function MasterDashboardView({
                         )}
                         <div>
                           <Link
-                            href={`/master/brands/${b.id}`}
+                            href={`/master/brands/detail?id=${encodeURIComponent(b.id)}`}
                             className="font-bold text-slate-900 hover:text-blue-600 flex items-center gap-1"
                           >
                             <span>{b.name}</span>
@@ -227,7 +227,7 @@ export function MasterDashboardView({
                     </td>
                     <td className="py-3 px-4 text-right">
                       <Link
-                        href={`/master/brands/${b.id}`}
+                        href={`/master/brands/detail?id=${encodeURIComponent(b.id)}`}
                         className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
                       >
                         <span>Manage</span>

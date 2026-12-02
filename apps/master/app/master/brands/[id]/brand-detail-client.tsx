@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase/client';
@@ -16,22 +16,28 @@ import { Button } from '@/components/ui/button';
 
 export function BrandDetailClient() {
   const params = useParams();
+  const searchParams = useSearchParams();
+  const queryId = searchParams.get('id') || '';
   const { profile, isLive } = useAuth();
 
   const brandId = useMemo(() => {
+    if (queryId && !['_placeholder', 'theme', 'detail'].includes(queryId)) {
+      return queryId;
+    }
     let raw = (params?.id as string) || '';
     if (!raw || raw === '_placeholder') {
       if (typeof window !== 'undefined') {
         const parts = window.location.pathname.split('/').filter(Boolean);
         // /master/brands/<id>/ -> index of 'brands' is 1, id is index 2
         const bIdx = parts.indexOf('brands');
-        if (bIdx !== -1 && parts[bIdx + 1] && parts[bIdx + 1] !== '_placeholder') {
-          raw = parts[bIdx + 1];
+        const candidate = bIdx !== -1 ? parts[bIdx + 1] : '';
+        if (candidate && !['_placeholder', 'theme', 'detail'].includes(candidate)) {
+          raw = candidate;
         }
       }
     }
     return raw;
-  }, [params]);
+  }, [queryId, params]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['master-brand-detail', brandId, isLive],
