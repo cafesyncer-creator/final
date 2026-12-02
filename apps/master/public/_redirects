@@ -6,31 +6,3 @@
 /login/roast-and-brew/     /login/roast-and-brew/index.html             200
 /login/chai-craft          /login/chai-craft/index.html                  200
 /login/chai-craft/         /login/chai-craft/index.html                  200
-/login/*                   /login/_placeholder/index.html                200
-/login/*/                  /login/_placeholder/index.html                200
-
-# Static query-param routes for Brand Theme Studio & Brand Details
-/master/brands/theme       /master/brands/theme/index.html               200
-/master/brands/theme/      /master/brands/theme/index.html               200
-/master/brands/detail      /master/brands/detail/index.html              200
-/master/brands/detail/     /master/brands/detail/index.html              200
-
-# Theme Studio dynamic routes -> canonical query route (MUST be before general /master/brands/:id)
-/master/brands/:id/theme   /master/brands/theme/?id=:id                  302
-/master/brands/:id/theme/  /master/brands/theme/?id=:id                  302
-
-# Brand details dynamic routes -> canonical query route
-/master/brands/:id         /master/brands/detail/?id=:id                 302
-/master/brands/:id/        /master/brands/detail/?id=:id                 302
-
-# Top-level master routes
-/master                    /master/index.html                            200
-/master/                   /master/index.html                            200
-/master/brands             /master/brands/index.html                     200
-/master/brands/            /master/brands/index.html                     200
-/master/audit              /master/audit/index.html                      200
-/master/audit/             /master/audit/index.html                      200
-/master/backup             /master/backup/index.html                     200
-/master/backup/            /master/backup/index.html                     200
-/master/settings           /master/settings/index.html                   200
-/master/settings/          /master/settings/index.html                   200
