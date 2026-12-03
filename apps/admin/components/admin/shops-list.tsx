@@ -80,12 +80,12 @@ export function ShopsList({ initialShops, brandSlug = 'brand' }: ShopsListProps)
 
   const filteredShops = shops.filter((s) => {
     const matchesSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (s.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (s.code || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (s.address || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (s.managers || []).some(
         (m) =>
-          m.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (m.full_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
           (m.username || '').toLowerCase().includes(searchTerm.toLowerCase())
       );
     const matchesStatus = statusFilter === 'all' || s.status === statusFilter;
@@ -163,6 +163,8 @@ export function ShopsList({ initialShops, brandSlug = 'brand' }: ShopsListProps)
       });
 
       if (res.success && res.data) {
+        const createdUser = res.data.user || res.data;
+        const creds = res.data.credentials || res.data;
         toast.success(`Added login "${cleanUser}" to ${addMgrShop.name}`);
         setShops((prev) =>
           prev.map((s) =>
@@ -172,11 +174,11 @@ export function ShopsList({ initialShops, brandSlug = 'brand' }: ShopsListProps)
                   managers: [
                     ...(s.managers || []),
                     {
-                      id: res.data.id,
-                      full_name: mgrName.trim(),
-                      email: res.data.email || '',
-                      username: res.data.username || cleanUser,
-                      phone: mgrPhone.trim(),
+                      id: createdUser.id,
+                      full_name: createdUser.fullName || createdUser.full_name || mgrName.trim(),
+                      email: createdUser.email || '',
+                      username: createdUser.username || cleanUser,
+                      phone: createdUser.phone || mgrPhone.trim(),
                       is_active: true,
                       must_change_password: true,
                     },
@@ -188,12 +190,12 @@ export function ShopsList({ initialShops, brandSlug = 'brand' }: ShopsListProps)
         const shopForCard = addMgrShop;
         setAddMgrShop(null);
         setCredentialsToShow({
-          shopName: shopForCard.name,
-          shopCode: shopForCard.code,
-          managerName: mgrName.trim(),
-          loginPath: res.data.loginPath || `/login/${brandSlug}`,
-          username: res.data.username || cleanUser,
-          password: res.data.temporaryPassword || mgrPassword.trim(),
+          shopName: creds.shopName || shopForCard.name,
+          shopCode: creds.shopCode || shopForCard.code,
+          managerName: creds.managerName || mgrName.trim(),
+          loginPath: creds.loginPath || `/login/${brandSlug}`,
+          username: creds.username || cleanUser,
+          password: creds.password || creds.temporaryPassword || mgrPassword.trim(),
         });
         router.refresh();
       } else {
@@ -222,17 +224,18 @@ export function ShopsList({ initialShops, brandSlug = 'brand' }: ShopsListProps)
     try {
       const res = await resetManagerPasswordAction(manager.id, tempPass);
       if (res.success) {
+        const creds = res.data?.credentials || res.data;
         toast.success(`Password reset for ${manager.full_name}`);
         setCredentialsToShow({
-          shopName: shop.name,
-          shopCode: shop.code,
-          managerName: manager.full_name,
-          loginPath: res.data?.loginPath || `/login/${brandSlug}`,
+          shopName: creds?.shopName || shop.name,
+          shopCode: creds?.shopCode || shop.code,
+          managerName: creds?.managerName || manager.full_name,
+          loginPath: creds?.loginPath || `/login/${brandSlug}`,
           username:
-            res.data?.username ||
+            creds?.username ||
             manager.username ||
             manager.email.split('@')[0],
-          password: res.data?.temporaryPassword || tempPass,
+          password: creds?.password || creds?.temporaryPassword || tempPass,
         });
         router.refresh();
       } else {

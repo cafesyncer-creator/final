@@ -368,6 +368,30 @@ export async function createShopWithManagerAction(formData: {
   }
 
   try {
+    const normalizeShopPayload = (rawShop: any, mgrData?: any) => ({
+      id: rawShop?.id || '',
+      brand_id: rawShop?.brand_id || caller.brandId,
+      name: rawShop?.name || name,
+      code: rawShop?.code || code,
+      address: rawShop?.address ?? address,
+      phone: rawShop?.phone ?? phone,
+      status: (rawShop?.status || 'active') as 'active' | 'inactive',
+      created_at: rawShop?.created_at || new Date().toISOString(),
+      managers: mgrData
+        ? [
+            {
+              id: mgrData.id || '',
+              full_name: mgrData.fullName || mgrData.full_name || managerName,
+              email: mgrData.email || syntheticEmail,
+              username: mgrData.username || username,
+              phone: mgrData.phone || managerPhone,
+              is_active: true,
+              must_change_password: true,
+            },
+          ]
+        : [],
+    });
+
     const { data: result, error: rpcErr } = await (supabase as any).rpc('rpc_admin_create_shop_with_manager', {
       p_name: name,
       p_code: code,
@@ -380,24 +404,108 @@ export async function createShopWithManagerAction(formData: {
       p_brand_id: caller.brandId,
     });
 
-    if (rpcErr || !result?.success) {
+    const rpcMessage = result?.error || rpcErr?.message || '';
+    const isLegacyShopsColumnError =
+      rpcMessage.toLowerCase().includes('is_active') &&
+      rpcMessage.toLowerCase().includes('shops');
+
+    if (!rpcErr && result?.success) {
+      const credsSource = result.credentials || result.manager || {};
+      return {
+        success: true,
+        data: {
+          shop: normalizeShopPayload(result.shop, result.manager || result.credentials),
+          credentials: {
+            shopName: credsSource.shopName || name,
+            shopCode: credsSource.shopCode || code,
+            managerName: credsSource.managerName || credsSource.fullName || managerName,
+            loginPath: credsSource.loginPath || loginPath,
+            username: credsSource.username || username,
+            password: credsSource.password || tempPassword,
+          },
+        },
+      };
+    }
+
+    if (!isLegacyShopsColumnError) {
       return {
         success: false,
-        error: result?.error || rpcErr?.message || 'Failed to create shop and manager account',
+        error: rpcMessage || 'Failed to create shop and manager account',
+      };
+    }
+
+    // Fallback when remote DB still has pre-fix rpc_admin_create_shop_with_manager referencing shops.is_active:
+    // 1. Validate uniqueness first to avoid dangling shop insert
+    const { data: existingShop } = await (supabase as any)
+      .from('shops')
+      .select('id')
+      .eq('brand_id', caller.brandId)
+      .eq('code', code)
+      .maybeSingle();
+
+    if (existingShop) {
+      return { success: false, error: `Shop code "${code}" is already in use for this brand.` };
+    }
+
+    const { data: existingProfile } = await (supabase as any)
+      .from('profiles')
+      .select('id')
+      .eq('brand_id', caller.brandId)
+      .eq('username', username)
+      .maybeSingle();
+
+    if (existingProfile) {
+      return { success: false, error: `Username "${username}" is already taken in this brand.` };
+    }
+
+    // 2. Insert shop without is_active (shops table uses status)
+    const { data: newShop, error: shopInsertErr } = await (supabase as any)
+      .from('shops')
+      .insert({
+        brand_id: caller.brandId,
+        name,
+        code,
+        address: address || null,
+        phone: phone || null,
+        status: 'active',
+      })
+      .select()
+      .single();
+
+    if (shopInsertErr || !newShop) {
+      return { success: false, error: shopInsertErr?.message || 'Failed to create shop' };
+    }
+
+    // 3. Create manager user via rpc_admin_create_manager_user (does not reference shops.is_active)
+    const { data: mgrRes, error: mgrRpcErr } = await (supabase as any).rpc('rpc_admin_create_manager_user', {
+      p_shop_id: newShop.id,
+      p_full_name: managerName,
+      p_username: username,
+      p_password: tempPassword,
+      p_phone: managerPhone || null,
+      p_email: syntheticEmail,
+    });
+
+    if (mgrRpcErr || !mgrRes?.success) {
+      // Rollback empty shop if manager creation failed
+      await (supabase as any).from('shops').delete().eq('id', newShop.id).eq('brand_id', caller.brandId);
+      return {
+        success: false,
+        error: mgrRes?.error || mgrRpcErr?.message || 'Failed to create manager account for shop',
       };
     }
 
     return {
       success: true,
       data: {
-        shop: result.shop,
+        shop: normalizeShopPayload(newShop, mgrRes.user),
         credentials: {
-          shopName: result.credentials?.shopName || name,
-          shopCode: result.credentials?.shopCode || code,
-          managerName: result.credentials?.managerName || managerName,
-          loginPath: result.credentials?.loginPath || loginPath,
-          username: result.credentials?.username || username,
-          password: result.credentials?.password || tempPassword,
+          shopName: mgrRes.credentials?.shopName || name,
+          shopCode: mgrRes.credentials?.shopCode || code,
+          managerName: mgrRes.credentials?.managerName || managerName,
+          loginPath: mgrRes.credentials?.loginPath || loginPath,
+          username: mgrRes.credentials?.username || username,
+          password: mgrRes.credentials?.password || tempPassword,
         },
       },
     };
